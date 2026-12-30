@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1528" />
+<title>Снеголов 2027</title>
+<style>
+  :root {
+    --bg-deep: #071021;
+    --bg-mid: #0f2042;
+    --bg-aurora-1: rgba(56, 189, 248, 0.24);
+    --bg-aurora-2: rgba(167, 139, 250, 0.22);
+    --bg-aurora-3: rgba(52, 211, 153, 0.16);
+    --glass-bg: rgba(255, 255, 255, 0.11);
+    --glass-bg-strong: rgba(18, 30, 56, 0.56);
+    --glass-bg-hover: rgba(255, 255, 255, 0.18);
+    --glass-border: rgba(255, 255, 255, 0.24);
+    --glass-highlight: rgba(255, 255, 255, 0.52);
+    --glass-shadow: 0 20px 50px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+    --text-main: #f8fafc;
+    --text-soft: rgba(241, 245, 249, 0.78);
+    --accent-cyan: #7dd3fc;
+    --accent-gold: #fde047;
+    --accent-rose: #fb7185;
+    --accent-mint: #6ee7b7;
+    --radius-xl: 28px;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+    --radius-pill: 999px;
+    --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: var(--font-stack);
+    color: var(--text-main);
+    background: radial-gradient(circle at 20% 15%, #16305c 0%, #0a1630 48%, #050b17 100%);
+    touch-action: none;
+  }
+
+  /* Aurora Ambient Layer */
+  .aurora-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .aurora-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.75;
+    animation: drift 16s ease-in-out infinite alternate;
+  }
+  .aurora-1 {
+    width: 55vmax; height: 55vmax;
+    top: -20vmax; left: -10vmax;
+    background: radial-gradient(circle, var(--bg-aurora-1), transparent 68%);
+  }
+  .aurora-2 {
+    width: 50vmax; height: 50vmax;
+    bottom: -15vmax; right: -10vmax;
+    background: radial-gradient(circle, var(--bg-aurora-2), transparent 68%);
+    animation-duration: 20s;
+    animation-direction: alternate-reverse;
+  }
+  .aurora-3 {
+    width: 42vmax; height: 42vmax;
+    top: 30%; left: 35%;
+    background: radial-gradient(circle, var(--bg-aurora-3), transparent 70%);
+    animation-duration: 24s;
+  }
+  @keyframes drift {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(6vmax, 4vmax) scale(1.12); }
+  }
+
+  /* Main Game Stage */
+  #gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Liquid Glass Surface Helper */
+  .liquid-glass {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+    backdrop-filter: blur(26px) saturate(190%);
+    -webkit-backdrop-filter: blur(26px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+  }
+
+  /* Top Floating HUD Bar */
+  .hud-top {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .stat-label {
+    color: var(--text-soft);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+  }
+  .stat-value {
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .lives-pill {
+    gap: 4px;
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+  .heart-icon {
+    display: inline-block;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .heart-icon.lost {
+    opacity: 0.2;
+    transform: scale(0.75);
+    filter: grayscale(1);
+  }
+
+  /* Icon Buttons */
+  .glass-btn {
+    appearance: none;
+    border: 1px solid var(--glass-border);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07));
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    color: #fff;
+    border-radius: var(--radius-pill);
+    padding: 8px 12px;
+    min-height: 38px;
+    min-width: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    transition: transform 0.18s cubic-bezier(.22,1,.36,1), background 0.18s ease, box-shadow 0.18s ease;
+  }
+  .glass-btn:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
+    transform: translateY(-1px);
+  }
+  .glass-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* macOS 27 Liquid Glass Language Selector */
+  .lang-switcher {
+    position: relative;
+  }
+  .lang-toggle-btn {
+    padding: 7px 12px;
+    gap: 7px;
+  }
+  .lang-toggle-btn .chevron {
+    font-size: 10px;
+    opacity: 0.78;
+    transition: transform 0.22s cubic-bezier(.22,1,.36,1);
+  }
+  .lang-switcher.open .lang-toggle-btn .chevron {
+    transform: rotate(180deg);
+  }
+
+  .lang-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 230px;
+    padding: 8px;
+    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(20, 34, 62, 0.78) 0%, rgba(12, 22, 44, 0.86) 100%);
+    backdrop-filter: blur(36px) saturate(210%);
+    -webkit-backdrop-filter: blur(36px) saturate(210%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      0 26px 60px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px) scale(0.95);
+    transform-origin: top right;
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(.22,1,.36,1), visibility 0.2s;
+    z-index: 60;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  .lang-switcher.open .lang-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
+  .lang-option {
+    width: 100%;
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .lang-option:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .lang-option.active {
+    background: linear-gradient(135deg, rgba(125, 211, 252, 0.34), rgba(167, 139, 250, 0.28));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    font-weight: 600;
+  }
+  .lang-option-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .lang-flag {
+    font-size: 17px;
+    line-height: 1;
+  }
+  .lang-code {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--text-soft);
+    background: rgba(255, 255, 255, 0.12);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .lang-option.active .lang-code {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  /* Secondary Status Pill (Level & Combo / Active Powerup) */
+  .hud-sub {
+    position: fixed;
+    top: calc(max(12px, env(safe-area-inset-top)) + 50px);
+    left: 12px;
+    right: 12px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 8px;
+  }
+  .badge-pill {
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .badge-pill.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .combo-pill {
+    color: #1e1b4b;
+    background: linear-gradient(135deg, #fde047, #fbbf24);
+    box-shadow: 0 8px 20px rgba(253, 224, 71, 0.35);
+  }
+  .powerup-pill {
+    color: #0f172a;
+    background: linear-gradient(135deg, #67e8f9, #a5f3fc);
+    box-shadow: 0 8px 20px rgba(103, 232, 249, 0.35);
+  }
+
+  /* Overlays (Start, Pause, Game Over) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 11, 23, 0.32);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: opacity 0.28s ease, visibility 0.28s ease;
+  }
+  .overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 420px;
+    border-radius: var(--radius-xl);
+    padding: 28px 24px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transform: translateY(0) scale(1);
+    transition: transform 0.28s cubic-bezier(.22,1,.36,1);
+  }
+  .overlay.hidden .modal-card {
+    transform: translateY(16px) scale(0.95);
+  }
+  .modal-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, transparent 40%, rgba(125, 211, 252, 0.08) 100%);
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent-gold);
+    margin-bottom: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .modal-emoji {
+    font-size: 46px;
+    line-height: 1.1;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.35));
+  }
+  .modal-title {
+    margin: 0 0 8px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    background: linear-gradient(180deg, #ffffff 0%, #c7e5ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .modal-subtitle {
+    margin: 0 0 18px;
+    color: var(--text-soft);
+    font-size: 14px;
+    line-height: 1.48;
+  }
+
+  /* Difficulty Selector Pills */
+  .diff-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .diff-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-soft);
+    border-radius: 14px;
+    padding: 9px 6px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .diff-btn.active {
+    background: linear-gradient(135deg, rgba(125, 211, 252, 0.32), rgba(167, 139, 250, 0.28));
+    border-color: rgba(255, 255, 255, 0.45);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+
+  /* Legend Strip */
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+    text-align: left;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+  .legend-item span.ico {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  /* Primary Action Button */
+  .cta-btn {
+    width: 100%;
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.48);
+    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%);
+    color: #fff;
+    border-radius: var(--radius-pill);
+    padding: 14px 22px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    box-shadow: 0 14px 32px rgba(99, 102, 241, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.18s ease, filter 0.18s ease;
+  }
+  .cta-btn:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+  .cta-btn:active {
+    transform: scale(0.97);
+  }
+
+  .secondary-btn {
+    width: 100%;
+    margin-top: 10px;
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-radius: var(--radius-pill);
+    padding: 11px 20px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.16s ease, transform 0.16s ease;
+  }
+  .secondary-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+  .secondary-btn:active {
+    transform: scale(0.97);
+  }
+
+  .hint-text {
+    margin-top: 14px;
+    font-size: 12px;
+    color: rgba(226, 232, 240, 0.68);
+  }
+
+  /* Game Over Stats */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .result-box {
+    padding: 12px 8px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .result-box .r-label {
+    font-size: 10.5px;
+    color: var(--text-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .result-box .r-val {
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+  }
+  .new-record-pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    color: #1e1b4b;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  /* Touch Controls for Mobile (Honor 90 etc.) */
+  .touch-controls {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: 16px;
+    right: 16px;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .touch-controls.active {
+    opacity: 1;
+  }
+  .touch-pad {
+    pointer-events: auto;
+    width: 64px;
+    height: 54px;
+    border-radius: 18px;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.72;
+  }
+  .touch-pad:active {
+    opacity: 1;
+    transform: scale(0.92);
+  }
+
+  @media (min-width: 768px) {
+    .modal-card { padding: 34px 30px 28px; }
+    .modal-title { font-size: 34px; }
+    .touch-controls { display: none; }
+  }
+  @media (max-width: 480px) {
+    .stat-pill { padding: 7px 10px; font-size: 13px; }
+    .stat-label { display: none; }
+    .stat-value { font-size: 14px; }
+    .lang-toggle-code { display: none; }
+    .modal-card { padding: 24px 18px 20px; }
+    .modal-title { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora-bg" aria-hidden="true">
+  <div class="aurora-blob aurora-1"></div>
+  <div class="aurora-blob aurora-2"></div>
+  <div class="aurora-blob aurora-3"></div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top Floating Liquid Glass HUD -->
+<header class="hud-top">
+  <div class="hud-group">
+    <div class="stat-pill liquid-glass">
+      <span aria-hidden="true">🎁</span>
+      <span class="stat-label" data-i18n="score">Счёт</span>
+      <span class="stat-value" id="hudScore">0</span>
+    </div>
+    <div class="stat-pill liquid-glass">
+      <span aria-hidden="true">🏆</span>
+      <span class="stat-label" data-i18n="best">Рекорд</span>
+      <span class="stat-value" id="hudBest">0</span>
+    </div>
+    <div class="stat-pill liquid-glass lives-pill" id="hudLives" aria-label="Lives">
+      <span class="heart-icon">❤️</span>
+      <span class="heart-icon">❤️</span>
+      <span class="heart-icon">❤️</span>
+    </div>
+  </div>
+
+  <div class="hud-group">
+    <button class="glass-btn" id="btnPause" type="button" title="Pause" aria-label="Pause">⏸️</button>
+    <button class="glass-btn" id="btnMute" type="button" title="Sound" aria-label="Sound">🔊</button>
+
+    <!-- macOS 27 Liquid Glass Language Switcher -->
+    <div class="lang-switcher" id="langSwitcher">
+      <button class="glass-btn lang-toggle-btn" id="langToggleBtn" type="button" aria-haspopup="listbox" aria-expanded="false">
+        <span class="lang-flag" id="currentLangFlag">🇷🇺</span>
+        <span class="lang-toggle-code" id="currentLangCode">RU</span>
+        <span class="chevron" aria-hidden="true">▼</span>
+      </button>
+      <div class="lang-dropdown" id="langDropdown" role="listbox" aria-label="Language selector"></div>
+    </div>
+  </div>
+</header>
+
+<!-- Dynamic Combo & Powerup Strip -->
+<div class="hud-sub">
+  <div class="badge-pill combo-pill" id="comboBadge">⚡ x2</div>
+  <div class="badge-pill liquid-glass visible" id="levelBadge" style="opacity:0.9;">
+    <span data-i18n="level">Уровень</span> <span id="hudLevel">1</span>
+  </div>
+  <div class="badge-pill powerup-pill" id="powerupBadge">❄️ Freeze</div>
+</div>
+
+<!-- Start Screen Overlay -->
+<div class="overlay" id="startOverlay">
+  <div class="modal-card liquid-glass">
+    <div class="hero-badge">✨ 2027 EDITION</div>
+    <div class="modal-emoji">🎄🛷</div>
+    <h1 class="modal-title" data-i18n="title">Снеголов 2027</h1>
+    <p class="modal-subtitle" data-i18n="subtitle">Лови новогодние подарки и звёзды стеклянными санями, собирай комбо и уворачивайся от сосулек!</p>
+
+    <div class="diff-row" role="group" aria-label="Difficulty">
+      <button class="diff-btn" data-diff="chill" data-i18n="diffChill" type="button">Чилл</button>
+      <button class="diff-btn active" data-diff="classic" data-i18n="diffClassic" type="button">Классика</button>
+      <button class="diff-btn" data-diff="turbo" data-i18n="diffTurbo" type="button">Турбо</button>
+    </div>
+
+    <div class="legend-grid">
+      <div class="legend-item"><span class="ico">🎁</span><span data-i18n="legGift">Подарки +10</span></div>
+      <div class="legend-item"><span class="ico">⭐</span><span data-i18n="legStar">Звёзды +25</span></div>
+      <div class="legend-item"><span class="ico">🔮</span><span data-i18n="legGlobe">Заморозка и щит</span></div>
+      <div class="legend-item"><span class="ico">💣</span><span data-i18n="legBomb">Избегай углей</span></div>
+    </div>
+
+    <button class="cta-btn" id="btnStart" type="button" data-i18n="play">Играть</button>
+    <div class="hint-text" data-i18n="controlsHint">Веди пальцем по экрану или используй стрелки ← →</div>
+  </div>
+</div>
+
+<!-- Pause Overlay -->
+<div class="overlay hidden" id="pauseOverlay">
+  <div class="modal-card liquid-glass">
+    <div class="modal-emoji">❄️</div>
+    <h2 class="modal-title" data-i18n="pausedTitle">Пауза</h2>
+    <p class="modal-subtitle" data-i18n="pausedSub">Возьми горячий какао и возвращайся, когда будешь готов.</p>
+    <button class="cta-btn" id="btnResume" type="button" data-i18n="resume">Продолжить</button>
+    <button class="secondary-btn" id="btnRestartFromPause" type="button" data-i18n="restart">Начать заново</button>
+  </div>
+</div>
+
+<!-- Game Over Overlay -->
+<div class="overlay hidden" id="gameOverOverlay">
+  <div class="modal-card liquid-glass">
+    <div id="newRecordBanner" class="new-record-pill" style="display:none;" data-i18n="newRecord">Новый рекорд!</div>
+    <div class="modal-emoji">🎆</div>
+    <h2 class="modal-title" data-i18n="gameOverTitle">С Новым 2027!</h2>
+    <p class="modal-subtitle" id="gameOverQuote" data-i18n="gameOverSub">Отличный улов под северным сиянием!</p>
+
+    <div class="result-grid">
+      <div class="result-box">
+        <div class="r-label" data-i18n="score">Счёт</div>
+        <div class="r-val" id="resScore">0</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label" data-i18n="best">Рекорд</div>
+        <div class="r-val" id="resBest">0</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label" data-i18n="level">Уровень</div>
+        <div class="r-val" id="resLevel">1</div>
+      </div>
+    </div>
+
+    <button class="cta-btn" id="btnPlayAgain" type="button" data-i18n="playAgain">Сыграть ещё</button>
+    <button class="secondary-btn" id="btnMenu" type="button" data-i18n="menu">В меню</button>
+  </div>
+</div>
+
+<!-- Subtle On-Screen Touch Pads (Mobile) -->
+<div class="touch-controls" id="touchControls">
+  <button class="glass-btn touch-pad" id="padLeft" type="button" aria-label="Move Left">◀</button>
+  <button class="glass-btn touch-pad" id="padRight" type="button" aria-label="Move Right">▶</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. Exact 10-Language i18n Configuration (Order Preserved)
+  ========================================================= */
+  const LANGUAGES = [
+    {
+      code: 'RU', id: 'ru', flag: '🇷🇺', name: 'Русский',
+      t: {
+        title: 'Снеголов 2027',
+        subtitle: 'Лови новогодние подарки и звёзды стеклянными санями, собирай комбо и уворачивайся от сосулек!',
+        score: 'Счёт', best: 'Рекорд', level: 'Уровень',
+        play: 'Играть', playAgain: 'Сыграть ещё', resume: 'Продолжить',
+        restart: 'Начать заново', menu: 'В меню',
+        pausedTitle: 'Пауза', pausedSub: 'Сделай глоток какао и возвращайся к празднику.',
+        gameOverTitle: 'С Новым 2027!', gameOverSub: 'Отличный улов под северным сиянием!',
+        newRecord: '🏆 Новый рекорд!',
+        diffChill: 'Чилл', diffClassic: 'Классика', diffTurbo: 'Турбо',
+        legGift: 'Подарки +10', legStar: 'Звёзды +25', legGlobe: 'Заморозка и щит', legBomb: 'Избегай углей',
+        controlsHint: 'Веди пальцем по экрану или нажимай ← →',
+        combo: 'КОМБО', freeze: 'Заморозка', doublePts: 'x2 Очки', lifeUp: '+1 Жизнь!', lvlUp: 'УРОВЕНЬ'
+      }
+    },
+    {
+      code: 'EN', id: 'en', flag: '🇬🇧', name: 'English',
+      t: {
+        title: 'FrostCatch 2027',
+        subtitle: 'Catch New Year gifts and glowing stars with your glass sleigh, build combos, and dodge icicles!',
+        score: 'Score', best: 'Best', level: 'Level',
+        play: 'Play', playAgain: 'Play Again', resume: 'Resume',
+        restart: 'Restart', menu: 'Main Menu',
+        pausedTitle: 'Paused', pausedSub: 'Take a sip of hot cocoa and jump back in.',
+        gameOverTitle: 'Happy New Year 2027!', gameOverSub: 'Awesome catch under the northern lights!',
+        newRecord: '🏆 New Record!',
+        diffChill: 'Chill', diffClassic: 'Classic', diffTurbo: 'Turbo',
+        legGift: 'Gifts +10', legStar: 'Stars +25', legGlobe: 'Freeze & Shield', legBomb: 'Dodge Coal',
+        controlsHint: 'Drag across screen or use ← → keys',
+        combo: 'COMBO', freeze: 'Freeze', doublePts: 'x2 Points', lifeUp: '+1 Life!', lvlUp: 'LEVEL'
+      }
+    },
+    {
+      code: 'ES', id: 'es', flag: '🇪🇸', name: 'Español',
+      t: {
+        title: 'AtrapaNieve 2027',
+        subtitle: 'Atrapa regalos y estrellas de Año Nuevo con tu trineo de cristal, suma combos y esquiva el carbón.',
+        score: 'Puntos', best: 'Récord', level: 'Nivel',
+        play: 'Jugar', playAgain: 'Jugar otra vez', resume: 'Continuar',
+        restart: 'Reiniciar', menu: 'Menú',
+        pausedTitle: 'Pausa', pausedSub: 'Disfruta un chocolate caliente y vuelve cuando quieras.',
+        gameOverTitle: '¡Feliz Año 2027!', gameOverSub: '¡Gran cosecha bajo la aurora boreal!',
+        newRecord: '🏆 ¡Nuevo récord!',
+        diffChill: 'Relax', diffClassic: 'Clásico', diffTurbo: 'Turbo',
+        legGift: 'Regalos +10', legStar: 'Estrellas +25', legGlobe: 'Hielo y escudo', legBomb: 'Evita carbón',
+        controlsHint: 'Desliza el dedo o usa las flechas ← →',
+        combo: 'COMBO', freeze: 'Congelado', doublePts: 'x2 Puntos', lifeUp: '+1 Vida!', lvlUp: 'NIVEL'
+      }
+    },
+    {
+      code: 'FR', id: 'fr', flag: '🇫🇷', name: 'Français',
+      t: {
+        title: 'FloconCatch 2027',
+        subtitle: 'Attrape cadeaux et étoiles du Nouvel An avec ton traîneau en verre et évite les charbons !',
+        score: 'Score', best: 'Record', level: 'Niveau',
+        play: 'Jouer', playAgain: 'Rejouer', resume: 'Reprendre',
+        restart: 'Recommencer', menu: 'Menu',
+        pausedTitle: 'Pause', pausedSub: 'Prends un chocolat chaud et reviens jouer.',
+        gameOverTitle: 'Bonne Année 2027 !', gameOverSub: 'Superbe score sous les aurores boréales !',
+        newRecord: '🏆 Nouveau record !',
+        diffChill: 'Détente', diffClassic: 'Classique', diffTurbo: 'Turbo',
+        legGift: 'Cadeaux +10', legStar: 'Étoiles +25', legGlobe: 'Gel & Bouclier', legBomb: 'Évite charbon',
+        controlsHint: 'Glisse ton doigt ou utilise ← →',
+        combo: 'COMBO', freeze: 'Gel', doublePts: 'x2 Points', lifeUp: '+1 Vie !', lvlUp: 'NIVEAU'
+      }
+    },
+    {
+      code: 'ZH-CN', id: 'zh-cn', flag: '🇨🇳', name: '简体中文',
+      t: {
+        title: '接福迎新 2027',
+        subtitle: '驾驶液态玻璃雪橇接住新年礼物与星星，叠加连击，躲开煤炭和冰锥！',
+        score: '得分', best: '最高分', level: '关卡',
+        play: '开始游戏', playAgain: '再来一局', resume: '继续游戏',
+        restart: '重新开始', menu: '主菜单',
+        pausedTitle: '已暂停', pausedSub: '喝口热可可，随时回来继续挑战。',
+        gameOverTitle: '2027 新年快乐！', gameOverSub: '极光下的精彩表现！',
+        newRecord: '🏆 新纪录！',
+        diffChill: '轻松', diffClassic: '经典', diffTurbo: '极速',
+        legGift: '礼物 +10', legStar: '星星 +25', legGlobe: '冰冻护盾', legBomb: '躲避煤炭',
+        controlsHint: '手指拖动屏幕或使用方向键 ← →',
+        combo: '连击', freeze: '冰冻中', doublePts: '双倍得分', lifeUp: '+1 生命！', lvlUp: '关卡'
+      }
+    },
+    {
+      code: 'ZH-TW', id: 'zh-tw', flag: '🇹🇼', name: '繁體中文',
+      t: {
+        title: '接福迎新 2027',
+        subtitle: '駕駛液態玻璃雪橇接住新年禮物與星星，疊加連擊，躲開煤炭與冰錐！',
+        score: '分數', best: '最高分', level: '關卡',
+        play: '開始遊戲', playAgain: '再玩一次', resume: '繼續遊戲',
+        restart: '重新開始', menu: '主選單',
+        pausedTitle: '已暫停', pausedSub: '喝口熱可可，隨時回來繼續挑戰。',
+        gameOverTitle: '2027 新年快樂！', gameOverSub: '極光下的精彩表現！',
+        newRecord: '🏆 新紀錄！',
+        diffChill: '輕鬆', diffClassic: '經典', diffTurbo: '極速',
+        legGift: '禮物 +10', legStar: '星星 +25', legGlobe: '冰凍護盾', legBomb: '閃避煤炭',
+        controlsHint: '手指拖動螢幕或使用方向鍵 ← →',
+        combo: '連擊', freeze: '冰凍中', doublePts: '雙倍分數', lifeUp: '+1 生命！', lvlUp: '關卡'
+      }
+    },
+    {
+      code: 'KK', id: 'kk', flag: '🇰🇿', name: 'Қазақша',
+      t: {
+        title: 'Қарұстау 2027',
+        subtitle: 'Шыны шанамен жаңа жылдық сыйлықтар мен жұлдыздарды ұстап, комбо жина, көмірден қаш!',
+        score: 'Ұпай', best: 'Рекорд', level: 'Деңгей',
+        play: 'Ойнау', playAgain: 'Қайта ойнау', resume: 'Жалғастыру',
+        restart: 'Қайта бастау', menu: 'Мәзір',
+        pausedTitle: 'Кідіріс', pausedSub: 'Ыстық какао ішіп, ойынға қайта орал.',
+        gameOverTitle: 'Жаңа 2027 жыл құтты болсын!', gameOverSub: 'Солтүстік шұғыласы астындағы тамаша нәтиже!',
+        newRecord: '🏆 Жаңа рекорд!',
+        diffChill: 'Жеңіл', diffClassic: 'Классика', diffTurbo: 'Турбо',
+        legGift: 'Сыйлық +10', legStar: 'Жұлдыз +25', legGlobe: 'Мұз бен қалқан', legBomb: 'Көмірден қаш',
+        controlsHint: 'Экранды сипаңыз немесе ← → пернелерін басыңыз',
+        combo: 'КОМБО', freeze: 'Мұздату', doublePts: 'x2 Ұпай', lifeUp: '+1 Өмір!', lvlUp: 'ДЕҢГЕЙ'
+      }
+    },
+    {
+      code: 'BY', id: 'be', flag: '🇧🇾', name: 'Беларуская',
+      t: {
+        title: 'Снегалоў 2027',
+        subtitle: 'Лаві навагоднія падарункі і зоркі шклянымі санямі, збірай комба і пазбягай вуглёў!',
+        score: 'Лік', best: 'Рэкорд', level: 'Узровень',
+        play: 'Гуляць', playAgain: 'Згуляць яшчэ', resume: 'Працягнуць',
+        restart: 'Пачаць нанова', menu: 'У меню',
+        pausedTitle: 'Паўза', pausedSub: 'Зрабі глыток какава і вяртайся да свята.',
+        gameOverTitle: 'З Новым 2027!', gameOverSub: 'Выдатны ўлоў пад паўночным ззяннем!',
+        newRecord: '🏆 Новы рэкорд!',
+        diffChill: 'Чыл', diffClassic: 'Класіка', diffTurbo: 'Турба',
+        legGift: 'Падарункі +10', legStar: 'Зоркі +25', legGlobe: 'Замарозка і шчыт', legBomb: 'Пазбягай вуглёў',
+        controlsHint: 'Вядзі пальцам па экране або націскай ← →',
+        combo: 'КОМБА', freeze: 'Замарозка', doublePts: 'x2 Ачкі', lifeUp: '+1 Жыццё!', lvlUp: 'УЗРОВЕНЬ'
+      }
+    },
+    {
+      code: 'UK', id: 'uk', flag: '🇺🇦', name: 'Українська',
+      t: {
+        title: 'Сніголов 2027',
+        subtitle: 'Лови новорічні подарунки та зірки скляними саньми, збирай комбо й уникай вугілля!',
+        score: 'Рахунок', best: 'Рекорд', level: 'Рівень',
+        play: 'Грати', playAgain: 'Зіграти ще', resume: 'Продовжити',
+        restart: 'Почати знову', menu: 'У меню',
+        pausedTitle: 'Пауза', pausedSub: 'Зроби ковток какао та повертайся до гри.',
+        gameOverTitle: 'З Новим 2027!', gameOverSub: 'Чудовий улов під північним сяйвом!',
+        newRecord: '🏆 Новий рекорд!',
+        diffChill: 'Чіл', diffClassic: 'Класика', diffTurbo: 'Турбо',
+        legGift: 'Подарунки +10', legStar: 'Зірки +25', legGlobe: 'Заморозка і щит', legBomb: 'Уникай вугілля',
+        controlsHint: 'Веди пальцем по екрану або натискай ← →',
+        combo: 'КОМБО', freeze: 'Заморозка', doublePts: 'x2 Очки', lifeUp: '+1 Життя!', lvlUp: 'РІВЕНЬ'
+      }
+    },
+    {
+      code: 'UZ', id: 'uz', flag: '🇺🇿', name: "O'zbekcha",
+      t: {
+        title: 'QorTutgich 2027',
+        subtitle: 'Shisha chanada Yangi yil sovgʻalari va yulduzlarni tuting, kombo yigʻing va koʻmirdan qoching!',
+        score: 'Hisob', best: 'Rekord', level: 'Bosqich',
+        play: 'Oʻynash', playAgain: 'Yana oʻynash', resume: 'Davom etish',
+        restart: 'Qayta boshlash', menu: 'Menyu',
+        pausedTitle: 'Pauza', pausedSub: 'Issiq kakao ichib, oʻyinga qayting.',
+        gameOverTitle: 'Yangi 2027-yil muborak!', gameOverSub: 'Shimol yogʻdusi ostidagi ajoyib natija!',
+        newRecord: '🏆 Yangi rekord!',
+        diffChill: 'Yengil', diffClassic: 'Klassika', diffTurbo: 'Turbo',
+        legGift: 'Sovgʻa +10', legStar: 'Yulduz +25', legGlobe: 'Muzlash va qalqon', legBomb: 'Koʻmirdan qoch',
+        controlsHint: 'Ekranda barmoq bilan suring yoki ← → bosing',
+        combo: 'KOMBO', freeze: 'Muzlash', doublePts: 'x2 Ball', lifeUp: '+1 Jon!', lvlUp: 'BOSQICH'
+      }
+    }
+  ];
+
+  let currentLang = LANGUAGES[0];
+  try {
+    const savedLang = localStorage.getItem('frostcatch_lang');
+    const found = LANGUAGES.find(l => l.code === savedLang);
+    if (found) currentLang = found;
+  } catch (e) {}
+
+  function applyLanguage(langObj) {
+    currentLang = langObj;
+    document.documentElement.lang = langObj.id;
+    document.title = langObj.t.title;
+    document.getElementById('currentLangFlag').textContent = langObj.flag;
+    document.getElementById('currentLangCode').textContent = langObj.code;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (langObj.t[key]) el.textContent = langObj.t[key];
+    });
+    renderLangDropdown();
+    try { localStorage.setItem('frostcatch_lang', langObj.code); } catch (e) {}
+  }
+
+  function renderLangDropdown() {
+    const dd = document.getElementById('langDropdown');
+    dd.innerHTML = '';
+    LANGUAGES.forEach(lang => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lang-option' + (lang.code === currentLang.code ? ' active' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('aria-selected', lang.code === currentLang.code ? 'true' : 'false');
+      btn.innerHTML = `
+        <span class="lang-option-left">
+          <span class="lang-flag">${lang.flag}</span>
+          <span>${lang.name}</span>
+        </span>
+        <span class="lang-code">${lang.code}</span>
+      `;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyLanguage(lang);
+        toggleLangMenu(false);
+        playSound('click');
+      });
+      dd.appendChild(btn);
+    });
+  }
+
+  const langSwitcher = document.getElementById('langSwitcher');
+  const langToggleBtn = document.getElementById('langToggleBtn');
+  function toggleLangMenu(forceState) {
+    const isOpen = typeof forceState === 'boolean'
+      ? forceState
+      : !langSwitcher.classList.contains('open');
+    langSwitcher.classList.toggle('open', isOpen);
+    langToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+  langToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    initAudio();
+    toggleLangMenu();
+  });
+  document.addEventListener('click', (e) => {
+    if (!langSwitcher.contains(e.target)) toggleLangMenu(false);
+  });
+
+  /* =========================================================
+     2. Web Audio API Synthesizer (100% Offline, Glassy Chimes)
+  ========================================================= */
+  let audioCtx = null;
+  let muted = false;
+  try { muted = localStorage.getItem('frostcatch_muted') === '1'; } catch (e) {}
+
+  function initAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function playTone(freq, duration, type = 'sine', vol = 0.12, slideTo = null) {
+    if (muted || !audioCtx) return;
+    try {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration + 0.02);
+    } catch (e) {}
+  }
+
+  function playSound(name) {
+    if (muted || !audioCtx) return;
+    switch (name) {
+      case 'gift':
+        playTone(587.33, 0.14, 'triangle', 0.11, 880);
+        setTimeout(() => playTone(880, 0.16, 'sine', 0.09), 40);
+        break;
+      case 'star':
+        playTone(784, 0.14, 'sine', 0.12);
+        setTimeout(() => playTone(987.77, 0.14, 'sine', 0.11), 50);
+        setTimeout(() => playTone(1318.5, 0.25, 'triangle', 0.11), 100);
+        break;
+      case 'powerup':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => playTone(f, 0.2, 'sine', 0.11), i * 55);
+        });
+        break;
+      case 'bomb':
+        playTone(170, 0.28, 'sawtooth', 0.16, 48);
+        break;
+      case 'level':
+        [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => {
+          setTimeout(() => playTone(f, 0.22, 'triangle', 0.1), i * 65);
+        });
+        break;
+      case 'click':
+        playTone(620, 0.07, 'sine', 0.06, 760);
+        break;
+      case 'gameover':
+        [523.25, 493.88, 440, 392].forEach((f, i) => {
+          setTimeout(() => playTone(f, 0.26, 'triangle', 0.1), i * 110);
+        });
+        break;
+    }
+  }
+
+  const btnMute = document.getElementById('btnMute');
+  function updateMuteUI() {
+    btnMute.textContent = muted ? '🔇' : '🔊';
+  }
+  updateMuteUI();
+  btnMute.addEventListener('click', () => {
+    initAudio();
+    muted = !muted;
+    updateMuteUI();
+    try { localStorage.setItem('frostcatch_muted', muted ? '1' : '0'); } catch (e) {}
+    if (!muted) playSound('click');
+  });
+
+  /* =========================================================
+     3. Canvas Setup & Game Engine
+  ========================================================= */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    player.y = H - Math.max(94, H * 0.13);
+    player.w = Math.min(116, Math.max(82, W * 0.19));
+    player.x = Math.min(Math.max(player.x, player.w / 2 + 8), W - player.w / 2 - 8);
+  }
+
+  const DIFF_CONFIG = {
+    chill:   { speedMul: 0.78, spawnBase: 0.92, bombChance: 0.11 },
+    classic: { speedMul: 1.0,  spawnBase: 0.72, bombChance: 0.17 },
+    turbo:   { speedMul: 1.28, spawnBase: 0.54, bombChance: 0.23 }
+  };
+  let difficulty = 'classic';
+
+  let bestScore = 0;
+  try { bestScore = parseInt(localStorage.getItem('frostcatch_best') || '0', 10) || 0; } catch (e) {}
+
+  let state = 'menu'; // menu | playing | paused | gameover
+  let score = 0;
+  let lives = 3;
+  let level = 1;
+  let combo = 0;
+  let comboTimer = 0;
+  let freezeTimer = 0;
+  let shieldActive = false;
+  let doubleTimer = 0;
+  let spawnTimer = 0;
+  let shakeTimer = 0;
+  let lastTime = 0;
+  let rafId = null;
+
+  const player = {
+    x: W / 2,
+    y: H - 100,
+    w: 96,
+    h: 42,
+    vx: 0,
+    targetX: null,
+    tilt: 0
+  };
+
+  let items = [];
+  let particles = [];
+  let popups = [];
+  let snowflakes = [];
+  let bgStars = [];
+
+  function initAmbient() {
+    snowflakes = Array.from({ length: 75 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1 + Math.random() * 2.8,
+      vy: 18 + Math.random() * 44,
+      vx: -10 + Math.random() * 20,
+      phase: Math.random() * Math.PI * 2,
+      alpha: 0.25 + Math.random() * 0.6
+    }));
+    bgStars = Array.from({ length: 55 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.75,
+      r: 0.6 + Math.random() * 1.6,
+      twinkle: Math.random() * Math.PI * 2,
+      speed: 1 + Math.random() * 2.5
+    }));
+  }
+
+  /* =========================================================
+     4. Controls (Touch Drag for Honor 90, Touch Pads, Keyboard)
+  ========================================================= */
+  const keys = { left: false, right: false };
+  let isDragging = false;
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+    if (e.key === ' ' || e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+      if (state === 'playing') setPaused(true);
+      else if (state === 'paused') setPaused(false);
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  function pointerMoveHandler(clientX) {
+    if (state !== 'playing') return;
+    player.targetX = clientX;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    initAudio();
+    if (state !== 'playing') return;
+    isDragging = true;
+    pointerMoveHandler(e.clientX);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (isDragging && state === 'playing') {
+      pointerMoveHandler(e.clientX);
+    }
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; player.targetX = null; });
+  window.addEventListener('pointercancel', () => { isDragging = false; player.targetX = null; });
+
+  const padLeft = document.getElementById('padLeft');
+  const padRight = document.getElementById('padRight');
+  padLeft.addEventListener('pointerdown', (e) => { e.stopPropagation(); keys.left = true; });
+  padLeft.addEventListener('pointerup', () => { keys.left = false; });
+  padLeft.addEventListener('pointerleave', () => { keys.left = false; });
+  padRight.addEventListener('pointerdown', (e) => { e.stopPropagation(); keys.right = true; });
+  padRight.addEventListener('pointerup', () => { keys.right = false; });
+  padRight.addEventListener('pointerleave', () => { keys.right = false; });
+
+  /* =========================================================
+     5. Spawning, Physics & Effects
+  ========================================================= */
+  const GIFT_EMOJIS = ['🎁', '🎀', '🎄', '🧸', '🧦', '🍭'];
+
+  function spawnItem() {
+    const cfg = DIFF_CONFIG[difficulty];
+    const r = Math.random();
+    const pad = 28;
+    const x = pad + Math.random() * (W - pad * 2);
+    const levelBoost = 1 + (level - 1) * 0.11;
+    const baseSpeed = (165 + Math.random() * 95) * cfg.speedMul * levelBoost;
+
+    let type = 'gift';
+    let emoji = GIFT_EMOJIS[Math.floor(Math.random() * GIFT_EMOJIS.length)];
+    let size = 34;
+
+    if (r < cfg.bombChance) {
+      type = 'bomb';
+      emoji = Math.random() < 0.5 ? '💣' : '🪨';
+      size = 32;
+    } else if (r < cfg.bombChance + 0.045) {
+      type = 'globe';
+      emoji = '🔮';
+      size = 35;
+    } else if (r < cfg.bombChance + 0.085 && lives < 3) {
+      type = 'cocoa';
+      emoji = '☕';
+      size = 33;
+    } else if (r < cfg.bombChance + 0.22) {
+      type = 'star';
+      emoji = '⭐';
+      size = 34;
+    }
+
+    items.push({
+      x,
+      y: -36,
+      vy: baseSpeed,
+      vx: (Math.random() - 0.5) * 28,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 2.2,
+      type,
+      emoji,
+      size
+    });
+  }
+
+  function addParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const spd = 70 + Math.random() * 190;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        r: 2.5 + Math.random() * 4,
+        color,
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#fff') {
+    popups.push({ x, y, text, color, life: 0.85, maxLife: 0.85 });
+  }
+
+  function updateHUD() {
+    document.getElementById('hudScore').textContent = score;
+    document.getElementById('hudBest').textContent = bestScore;
+    document.getElementById('hudLevel').textContent = level;
+
+    const hearts = document.getElementById('hudLives').children;
+    for (let i = 0; i < hearts.length; i++) {
+      hearts[i].classList.toggle('lost', i >= lives);
+    }
+
+    const comboBadge = document.getElementById('comboBadge');
+    if (combo >= 2 && comboTimer > 0) {
+      const mult = Math.min(5, Math.floor(combo / 2) + 1);
+      comboBadge.textContent = `⚡ ${currentLang.t.combo} x${mult}`;
+      comboBadge.classList.add('visible');
+    } else {
+      comboBadge.classList.remove('visible');
+    }
+
+    const powerupBadge = document.getElementById('powerupBadge');
+    if (freezeTimer > 0) {
+      powerupBadge.textContent = `❄️ ${currentLang.t.freeze} ${freezeTimer.toFixed(1)}s`;
+      powerupBadge.classList.add('visible');
+    } else if (doubleTimer > 0) {
+      powerupBadge.textContent = `✨ ${currentLang.t.doublePts} ${doubleTimer.toFixed(1)}s`;
+      powerupBadge.classList.add('visible');
+    } else {
+      powerupBadge.classList.remove('visible');
+    }
+  }
+
+  function startGame() {
+    initAudio();
+    playSound('click');
+    score = 0;
+    lives = 3;
+    level = 1;
+    combo = 0;
+    comboTimer = 0;
+    freezeTimer = 0;
+    shieldActive = false;
+    doubleTimer = 0;
+    spawnTimer = 0.2;
+    items = [];
+    particles = [];
+    popups = [];
+    player.x = W / 2;
+    player.targetX = null;
+    player.vx = 0;
+    state = 'playing';
+
+    document.getElementById('startOverlay').classList.add('hidden');
+    document.getElementById('pauseOverlay').classList.add('hidden');
+    document.getElementById('gameOverOverlay').classList.add('hidden');
+    document.getElementById('touchControls').classList.add('active');
+    updateHUD();
+  }
+
+  function setPaused(paused) {
+    if (paused && state === 'playing') {
+      state = 'paused';
+      document.getElementById('pauseOverlay').classList.remove('hidden');
+      document.getElementById('touchControls').classList.remove('active');
+      playSound('click');
+    } else if (!paused && state === 'paused') {
+      state = 'playing';
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('touchControls').classList.add('active');
+      lastTime = performance.now();
+      playSound('click');
+    }
+  }
+
+  function endGame() {
+    state = 'gameover';
+    document.getElementById('touchControls').classList.remove('active');
+    let isNew = false;
+    if (score > bestScore) {
+      bestScore = score;
+      isNew = true;
+      try { localStorage.setItem('frostcatch_best', String(bestScore)); } catch (e) {}
+    }
+    document.getElementById('resScore').textContent = score;
+    document.getElementById('resBest').textContent = bestScore;
+    document.getElementById('resLevel').textContent = level;
+    document.getElementById('newRecordBanner').style.display = isNew ? 'inline-block' : 'none';
+    document.getElementById('gameOverOverlay').classList.remove('hidden');
+    updateHUD();
+    playSound('gameover');
+  }
+
+  function update(dt) {
+    // Always animate ambient snow & stars
+    for (const s of bgStars) {
+      s.twinkle += dt * s.speed;
+    }
+    const snowSlow = freezeTimer > 0 ? 0.35 : 1;
+    for (const fl of snowflakes) {
+      fl.phase += dt * 1.4;
+      fl.y += fl.vy * dt * snowSlow;
+      fl.x += (fl.vx + Math.sin(fl.phase) * 14) * dt * snowSlow;
+      if (fl.y > H + 10) { fl.y = -10; fl.x = Math.random() * W; }
+      if (fl.x < -10) fl.x = W + 10;
+      if (fl.x > W + 10) fl.x = -10;
+    }
+
+    if (state !== 'playing') return;
+
+    if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+    if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - dt);
+    if (doubleTimer > 0) doubleTimer = Math.max(0, doubleTimer - dt);
+
+    // Move Player
+    const moveSpeed = Math.max(460, W * 0.72);
+    if (player.targetX !== null) {
+      const dx = player.targetX - player.x;
+      player.vx = dx * 12;
+      player.x += player.vx * dt;
+    } else {
+      let dir = 0;
+      if (keys.left) dir -= 1;
+      if (keys.right) dir += 1;
+      player.vx = dir * moveSpeed;
+      player.x += player.vx * dt;
+    }
+    const minX = player.w / 2 + 10;
+    const maxX = W - player.w / 2 - 10;
+    player.x = Math.max(minX, Math.min(maxX, player.x));
+    player.tilt = Math.max(-0.22, Math.min(0.22, player.vx / 1400));
+
+    // Spawning
+    const cfg = DIFF_CONFIG[difficulty];
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnItem();
+      const dynamicInterval = Math.max(0.26, cfg.spawnBase - (level - 1) * 0.045);
+      spawnTimer = dynamicInterval * (0.78 + Math.random() * 0.44);
+    }
+
+    // Items Update & Collision
+    const timeFactor = freezeTimer > 0 ? 0.45 : 1;
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += it.vy * dt * timeFactor;
+      it.x += it.vx * dt * timeFactor;
+      it.rot += it.vrot * dt * timeFactor;
+
+      if (it.x < 22 || it.x > W - 22) it.vx *= -1;
+
+      const hitX = Math.abs(it.x - player.x) < player.w * 0.56;
+      const hitY = Math.abs(it.y - player.y) < player.h * 0.72;
+
+      if (hitX && hitY) {
+        if (it.type === 'gift') {
+          combo++;
+          comboTimer = 2.6;
+          const mult = Math.min(5, Math.floor(combo / 2) + 1) * (doubleTimer > 0 ? 2 : 1);
+          const pts = 10 * mult;
+          score += pts;
+          addParticles(it.x, it.y, '#7dd3fc', 12);
+          addPopup(it.x, it.y - 16, `+${pts}`, mult >= 2 ? '#fde047' : '#ffffff');
+          playSound('gift');
+        } else if (it.type === 'star') {
+          combo++;
+          comboTimer = 2.8;
+          const mult = Math.min(5, Math.floor(combo / 2) + 1) * (doubleTimer > 0 ? 2 : 1);
+          const pts = 25 * mult;
+          score += pts;
+          if (Math.random() < 0.35) doubleTimer = 5.0;
+          addParticles(it.x, it.y, '#fde047', 18);
+          addPopup(it.x, it.y - 18, `⭐ +${pts}`, '#fde047');
+          playSound('star');
+        } else if (it.type === 'globe') {
+          freezeTimer = 4.5;
+          shieldActive = true;
+          addParticles(it.x, it.y, '#67e8f9', 22);
+          addPopup(it.x, it.y - 20, `❄️ ${currentLang.t.freeze}!`, '#67e8f9');
+          playSound('powerup');
+        } else if (it.type === 'cocoa') {
+          if (lives < 3) lives++;
+          addParticles(it.x, it.y, '#6ee7b7', 18);
+          addPopup(it.x, it.y - 20, currentLang.t.lifeUp, '#6ee7b7');
+          playSound('powerup');
+        } else if (it.type === 'bomb') {
+          if (shieldActive) {
+            shieldActive = false;
+            addParticles(it.x, it.y, '#a5f3fc', 20);
+            addPopup(it.x, it.y - 18, '🛡️ BLOCKED!', '#67e8f9');
+            playSound('click');
+          } else {
+            lives--;
+            combo = 0;
+            comboTimer = 0;
+            shakeTimer = 0.28;
+            addParticles(it.x, it.y, '#fb7185', 22);
+            addPopup(it.x, it.y - 18, '💥 -1 ❤️', '#fb7185');
+            playSound('bomb');
+            if (lives <= 0) {
+              items.splice(i, 1);
+              updateHUD();
+              endGame();
+              return;
+            }
+          }
+        }
+
+        const newLevel = Math.floor(score / 250) + 1;
+        if (newLevel > level) {
+          level = newLevel;
+          addPopup(W / 2, H * 0.32, `✨ ${currentLang.t.lvlUp} ${level}!`, '#fde047');
+          playSound('level');
+        }
+        items.splice(i, 1);
+        continue;
+      }
+
+      if (it.y > H + 46) {
+        items.splice(i, 1);
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 280 * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+
+    // Popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pp = popups[i];
+      pp.life -= dt;
+      pp.y -= 52 * dt;
+      if (pp.life <= 0) popups.splice(i, 1);
+    }
+
+    updateHUD();
+  }
+
+  /* =========================================================
+     6. Rendering (Liquid Glass Sleigh + Winter Night Bokeh)
+  ========================================================= */
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.save();
+    if (shakeTimer > 0) {
+      const mag = shakeTimer * 28;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    // Twinkling stars
+    for (const s of bgStars) {
+      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(s.twinkle));
+      ctx.fillStyle = `rgba(255,255,255,${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Distant snowy hill silhouette
+    const hillY = H - 56;
+    const hillGrad = ctx.createLinearGradient(0, hillY - 40, 0, H);
+    hillGrad.addColorStop(0, 'rgba(186, 230, 253, 0.14)');
+    hillGrad.addColorStop(1, 'rgba(15, 23, 42, 0.65)');
+    ctx.fillStyle = hillGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, hillY);
+    ctx.quadraticCurveTo(W * 0.25, hillY - 38, W * 0.52, hillY - 8);
+    ctx.quadraticCurveTo(W * 0.8, hillY + 18, W, hillY - 26);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Freeze screen rim tint
+    if (freezeTimer > 0) {
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.08)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Ambient Snow
+    for (const fl of snowflakes) {
+      ctx.fillStyle = `rgba(240, 249, 255, ${fl.alpha})`;
+      ctx.beginPath();
+      ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Falling Items
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const it of items) {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(it.rot * 0.3);
+
+      // Soft glow behind item
+      const glowColor =
+        it.type === 'bomb' ? 'rgba(251, 113, 133, 0.32)' :
+        it.type === 'star' ? 'rgba(253, 224, 71, 0.36)' :
+        it.type === 'globe' ? 'rgba(103, 232, 249, 0.42)' :
+        it.type === 'cocoa' ? 'rgba(110, 231, 183, 0.36)' :
+        'rgba(196, 181, 253, 0.26)';
+      ctx.fillStyle = glowColor;
+      ctx.beginPath();
+      ctx.arc(0, 0, it.size * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = `${it.size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText(it.emoji, 0, 2);
+      ctx.restore();
+    }
+
+    // Player — macOS 27 Liquid Glass Sleigh Basket
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.tilt);
+
+    // Shield Aura
+    if (shieldActive) {
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(0, -4, player.w * 0.68, player.h * 1.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Shadow under sleigh
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(0, player.h * 0.68, player.w * 0.48, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sleigh runners (glowing silver/gold)
+    ctx.strokeStyle = doubleTimer > 0 ? '#fde047' : 'rgba(226, 232, 240, 0.9)';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-player.w * 0.48, player.h * 0.52);
+    ctx.lineTo(player.w * 0.48, player.h * 0.52);
+    ctx.quadraticCurveTo(player.w * 0.6, player.h * 0.52, player.w * 0.62, player.h * 0.25);
+    ctx.stroke();
+
+    // Glass Body
+    const pw = player.w;
+    const ph = player.h;
+    const glassGrad = ctx.createLinearGradient(-pw / 2, -ph / 2, pw / 2, ph / 2);
+    glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+    glassGrad.addColorStop(0.5, 'rgba(125, 211, 252, 0.24)');
+    glassGrad.addColorStop(1, 'rgba(167, 139, 250, 0.34)');
+    ctx.fillStyle = glassGrad;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.8;
+    drawRoundedRect(-pw / 2, -ph / 2, pw, ph, 16);
+    ctx.fill();
+    ctx.stroke();
+
+    // Specular Highlight Bar
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+    drawRoundedRect(-pw / 2 + 8, -ph / 2 + 5, pw - 16, 7, 4);
+    ctx.fill();
+
+    // Center Emblem
+    ctx.font = '20px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText('🎅', 0, 2);
+
+    ctx.restore();
+
+    // Particles
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Score Popups
+    ctx.font = '800 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    for (const pp of popups) {
+      ctx.globalAlpha = Math.max(0, pp.life / pp.maxLife);
+      ctx.fillStyle = '#00000055';
+      ctx.fillText(pp.text, pp.x + 1, pp.y + 2);
+      ctx.fillStyle = pp.color;
+      ctx.fillText(pp.text, pp.x, pp.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+    lastTime = now;
+    update(dt);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     7. UI Wiring
+  ========================================================= */
+  document.getElementById('btnStart').addEventListener('click', startGame);
+  document.getElementById('btnPlayAgain').addEventListener('click', startGame);
+  document.getElementById('btnRestartFromPause').addEventListener('click', startGame);
+  document.getElementById('btnResume').addEventListener('click', () => setPaused(false));
+  document.getElementById('btnPause').addEventListener('click', () => {
+    initAudio();
+    if (state === 'playing') setPaused(true);
+    else if (state === 'paused') setPaused(false);
+  });
+  document.getElementById('btnMenu').addEventListener('click', () => {
+    playSound('click');
+    state = 'menu';
+    document.getElementById('gameOverOverlay').classList.add('hidden');
+    document.getElementById('startOverlay').classList.remove('hidden');
+    document.getElementById('touchControls').classList.remove('active');
+  });
+
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      initAudio();
+      playSound('click');
+      difficulty = btn.getAttribute('data-diff');
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', () => {
+    resize();
+    initAmbient();
+    applyLanguage(currentLang);
+    updateHUD();
+    lastTime = performance.now();
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
